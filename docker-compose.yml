@@ -1,0 +1,32 @@
+services:
+  janus:
+    image: canyan/janus-gateway:latest
+    ports:
+      - "8088:8088"
+      - "8089:8089"
+      - "8188:8188"
+      - "5000-5010:5000-5010/udp"
+    volumes:
+      - ./janus/conf:/usr/local/etc/janus
+    network_mode: "host"
+
+  gst-streamer:
+    build: ./gst
+    privileged: true
+    devices:
+      - "/dev/video0:/dev/video0"
+    environment:
+      - JANUS_HOST=127.0.0.1
+    depends_on:
+      - janus
+    network_mode: "host"
+
+  dotnet-app:
+    build: ./dotnet-app
+    environment:
+      - ASPNETCORE_URLS=http://+:5000
+    volumes:
+      - ./dotnet-app/wwwroot:/app/wwwroot
+    depends_on:
+      - janus
+    network_mode: "host"

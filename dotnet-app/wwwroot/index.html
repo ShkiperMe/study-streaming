@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Webcam Stream</title>
+    <script type="text/javascript" src="adapter.js"></script>
+    <script type="text/javascript" src="janus.js"></script>
+    <style>
+        body {
+            font-family: sans-serif;
+            background: #121212;
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        #video-container {
+            width: 640px;
+            height: 480px;
+            background: #000;
+            border: 2px solid #333;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        h1 {
+            margin-bottom: 20px;
+            font-weight: 300;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Webcam Live Stream</h1>
+    <div id="video-container">
+        <video id="webcam-video" autoplay playsinline muted></video>
+    </div>
+
+    <script>
+        let janus = null;
+        let streaming = null;
+        const server = "http://localhost:8088/janus";
+
+        function initJanus() {
+            Janus.init({
+                debug: "all",
+                callback: function () {
+                    janus = new Janus({
+                        server: server,
+                        success: function () {
+                            janus.attach({
+                                plugin: "janus.plugin.streaming",
+                                success: function (pluginHandle) {
+                                    streaming = pluginHandle;
+                                    const body = { request: "watch", id: 1 };
+                                    streaming.send({ message: body });
+                                },
+                                onmessage: function (msg, jsep) {
+                                    if (jsep) {
+                                        streaming.createAnswer({
+                                            jsep: jsep,
+                                            // We only want to receive video, no audio, no sending
+                                            tracks: [
+                                                { type: 'video', capture: false, recv: true }
+                                            ],
+                                            success: function (jsep) {
+                                                const body = { request: "start" };
+                                                streaming.send({ message: body, jsep: jsep });
+                                            },
+                                            error: function (error) {
+                                                console.error("WebRTC error:", error);
+                                            }
+                                        });
+                                    }
+                                },
+                                onremotetrack: function (track, mid, on) {
+                                    if (!on) return;
+                                    if (track.kind === "video") {
+                                        const stream = new MediaStream([track]);
+                                        Janus.attachMediaStream(document.getElementById('webcam-video'), stream);
+                                    }
+                                }
+                            });
+                        }
+                    });
+                }
+            });
+        }
+
+        window.onload = initJanus;
+    </script>
+</body>
+
+</html>

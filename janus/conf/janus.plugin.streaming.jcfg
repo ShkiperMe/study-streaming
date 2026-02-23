@@ -1,0 +1,11 @@
+webcam: {
+	type = "rtp"
+	id = 1
+	description = "Webcam stream"
+	audio = false
+	video = true
+	videoport = 5002
+	videopt = 96
+	videortpmap = "H264/90000"
+	secret = "adminsecret"
+}
